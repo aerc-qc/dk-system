@@ -289,6 +289,11 @@ button:disabled{opacity:.5;cursor:default}
 .dl .it{padding:8px 10px;border:1px solid var(--line);border-radius:6px;margin-bottom:6px;cursor:pointer;background:#fff}
 .dl .it:hover{border-color:var(--pri)}
 .dl .it .d{font-weight:600}
+.dl .it{padding:6px 10px}
+.dl .it>.cnt{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dl .it .acts{float:right;display:flex;gap:4px;margin-left:8px}
+#v-due .cols>.card{min-width:0}   /* 工程名稱不換行時，卡片不要被撐寬 */
+.dl .it .acts .b{padding:1px 8px;font-size:13px;min-height:0;line-height:1.6}
 .dl details.more>summary{cursor:pointer;color:var(--pri);padding:4px 2px;margin-bottom:6px}
 .late{color:var(--bad)}.soon{color:var(--warn)}
 /* 對話框 */
@@ -3584,41 +3589,54 @@ function renderDue() {
   const live = S.cases.filter(c => c.狀態 !== '已取消' && c.狀態 !== '已作廢');
   const rec = live.filter(c => c.紀錄表期限 && daysFrom(c.紀錄表期限) >= -3 && daysFrom(c.紀錄表期限) <= 14).sort((a, b) => a.紀錄表期限 < b.紀錄表期限 ? -1 : 1);
   const imp = live.filter(c => impDue(c) && c.改善完成 !== true).sort((a, b) => impDue(a) < impDue(b) ? -1 : 1);
-  const item = (c, ds) => {
+  const item = (c, ds, acts) => {
     const n = daysFrom(ds), cls = n < 0 ? 'late' : n <= 3 ? 'soon' : '';
-    return '<div class="it" data-id="' + c.案件編號 + '"><span class="d ' + cls + '">' + R(ds) + '（' + (n < 0 ? '逾期 ' + (-n) + ' 天' : n === 0 ? '今天' : '剩 ' + n + ' 天') + '）</span> ' +
-      esc(c.單位) + '<br><span class="cnt">' + esc(c.項目) + '｜' + esc(c.工程名稱) + '（' + dateText(c) + '）</span></div>';
+    return '<div class="it" data-id="' + c.案件編號 + '">' + (acts ? '<span class="acts">' + acts + '</span>' : '') + '<span class="d ' + cls + '">' + R(ds) + '（' + (n < 0 ? '逾期 ' + (-n) + ' 天' : n === 0 ? '今天' : '剩 ' + n + ' 天') + '）</span> ' +
+      esc(c.單位) + '<span class="cnt" title="' + esc(c.工程名稱) + '">' + esc(c.項目) + '｜' + esc(c.工程名稱) + '（' + dateText(c) + '）</span></div>';
   };
   $('dueRec').innerHTML = fold('dueRec', rec.map(c => item(c, c.紀錄表期限)), '近期沒有紀錄表期限');
   // 已有改善檔的，附「開啟」按鈕（多半是檔案到了、還沒勾改善完成）
-  const impFile = c => +c.改善檔數 >= 1 ? ' <button class="b lbtn" data-imp="1" data-fid="' + esc(c.改善檔ID) + '" data-fn="' + esc(c.改善檔名) + '" title="線上開啟' + (+c.改善檔數 > 1 ? '最新一份' : '') + '：' + esc(c.改善檔名) + '">📄 改善檔' + (+c.改善檔數 > 1 ? '（' + c.改善檔數 + ' 份）' : '') + '</button>' : '';
+  const impFile = c => +c.改善檔數 >= 1 ? ' <button class="b lbtn" data-imp="1" data-fid="' + esc(c.改善檔ID) + '" data-fn="' + esc(c.改善檔名) + '" title="線上開啟' + (+c.改善檔數 > 1 ? '最新一份' : '') + '：' + esc(c.改善檔名) + '">📄 改善檔' + (+c.改善檔數 > 1 ? ' ' + c.改善檔數 + ' 份' : '') + '</button>' : '';
   // 有行程編輯權限者可以直接勾（勾完幾秒內可以復原）
   const quick = (c, f, label) => canEdit() ? ' <button class="b lbtn" data-quick="' + f + '" data-qid="' + c.案件編號 + '">✔ ' + label + '</button>' : '';
-  $('dueImp').innerHTML = fold('dueImp', imp.map(c => item(c, impDue(c)).replace(/<\/div>$/, impFile(c) + quick(c, '改善完成', '改善完成') + '</div>')), '沒有未完成的改善期限');
+  $('dueImp').innerHTML = fold('dueImp', imp.map(c => item(c, impDue(c), impFile(c) + quick(c, '改善完成', '完成'))), '沒有未完成的改善期限');
   // 待發文：查核日已到、還沒勾「發文」，查核日舊的排前面
   const today = todayStr();
   const send = live.filter(c => c.日期 && c.日期 <= today && c.發文 !== true).sort((a, b) => a.日期 < b.日期 ? -1 : 1);
-  $('dueSend').innerHTML = fold('dueSend', send.map(c => '<div class="it" data-id="' + c.案件編號 + '"><span class="d">' + R(c.日期) + '（查核後 ' + (-daysFrom(c.日期)) + ' 天）</span> ' + esc(c.單位) +
-    '<br><span class="cnt">' + esc(c.項目) + '｜' + esc(c.工程名稱) + '</span>' + quick(c, '發文', '已發文') + '</div>'), '沒有待發文的案件');
+  $('dueSend').innerHTML = fold('dueSend', send.map(c => '<div class="it" data-id="' + c.案件編號 + '">' + (quick(c, '發文', '已發文') ? '<span class="acts">' + quick(c, '發文', '已發文') + '</span>' : '') + '<span class="d">' + R(c.日期) + '（查核後 ' + (-daysFrom(c.日期)) + ' 天）</span> ' + esc(c.單位) +
+    '<span class="cnt" title="' + esc(c.工程名稱) + '">' + esc(c.項目) + '｜' + esc(c.工程名稱) + '</span></div>'), '沒有待發文的案件');
   const pend = live.filter(c => c.狀態 === '待登錄結果').sort((a, b) => a.日期 < b.日期 ? -1 : 1);
   $('duePend').innerHTML = fold('duePend', pend.map(c => '<div class="it" data-id="' + c.案件編號 + '"><span class="d">' + R(c.日期) + '</span> ' + esc(c.單位) +
-    '<br><span class="cnt">' + esc(c.項目) + '｜' + esc(c.工程名稱) + '</span></div>'), '沒有待登錄結果的案件');
+    '<span class="cnt" title="' + esc(c.工程名稱) + '">' + esc(c.項目) + '｜' + esc(c.工程名稱) + '</span></div>'), '沒有待登錄結果的案件');
 }
-/** 期限提醒直接勾「改善完成」「發文」：只送這一欄，存好後顯示可以復原的提示 */
-async function quickSet(id, f, v, undo) {
+/** 期限提醒直接勾「改善完成」「發文」：畫面先改（馬上看到結果），再依序送後台存；
+ *  存失敗就把畫面改回來。全部存完才重新讀取資料，避免讀到還沒存好的舊值蓋掉畫面 */
+let quickQ = Promise.resolve(), quickBusy = 0;
+const quickVer = {};   // 每件最新的修改時間（連續勾、復原時用，避免版本衝突）
+function quickSet(id, f, v, undo) {
   const c = S.cases.find(x => x.案件編號 === id); if (!c) return;
-  loading(true, '儲存中…');
-  try {
-    const r = await api('saveCase', { case: { 案件編號: id, _ver: c.修改時間, [f]: v } });
-    if (r.needConfirm) { openCase(id); return; }   // 有需要確認的情形就改用案件視窗
-    upsert(r.case); render(); dataChanged({ id: id });
-    const bar = $('undoBar');
-    clearTimeout(bar._t); bar.classList.add('hide');
-    if (undo) return toast('已復原 ' + id);
+  const old = c[f];
+  c[f] = v; render();
+  const bar = $('undoBar');
+  clearTimeout(bar._t); bar.classList.add('hide');
+  if (undo) toast('已復原：' + c.工程名稱);
+  else {
     bar.querySelector('span').textContent = (v ? '已勾「' : '已取消「') + f + '」：' + c.工程名稱;
-    bar.querySelector('button').onclick = () => { bar.classList.add('hide'); quickSet(id, f, !v, true); };
+    bar.querySelector('button').onclick = () => { bar.classList.add('hide'); quickSet(id, f, old, true); };
     bar.classList.remove('hide'); bar._t = setTimeout(() => bar.classList.add('hide'), 8000);
-  } catch (e) { toast(errMsg(e), 4000); } finally { loading(false); }
+  }
+  quickBusy++;
+  quickQ = quickQ.then(async () => {
+    try {
+      const r = await api('saveCase', { case: { 案件編號: id, _ver: quickVer[id] || c.修改時間, [f]: v } });
+      if (r.needConfirm) throw new Error('這件有需要確認的情形，請開案件視窗修改');
+      quickVer[id] = r.case.修改時間;
+    } catch (e) {
+      const x = S.cases.find(y => y.案件編號 === id); if (x) { x[f] = old; render(); }
+      toast('沒有存成功（' + c.工程名稱 + '）：' + errMsg(e), 5000);
+    }
+    if (--quickBusy === 0) { Object.keys(quickVer).forEach(k => delete quickVer[k]); dataChanged(); }
+  });
 }
 $('v-due').addEventListener('toggle', e => { const d = e.target.closest && e.target.closest('[data-fold]'); if (d) (S.dueOpen = S.dueOpen || {})[d.dataset.fold] = d.open; }, true);
 $('v-due').addEventListener('click', e => {
