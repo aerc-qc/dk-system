@@ -3584,7 +3584,9 @@ function renderDue() {
       esc(c.單位) + '<br><span class="cnt">' + esc(c.項目) + '｜' + esc(c.工程名稱) + '（' + dateText(c) + '）</span></div>';
   };
   $('dueRec').innerHTML = rec.map(c => item(c, c.紀錄表期限)).join('') || '<p class="cnt">近期沒有紀錄表期限</p>';
-  $('dueImp').innerHTML = imp.map(c => item(c, impDue(c))).join('') || '<p class="cnt">沒有未完成的改善期限</p>';
+  // 已有改善檔的，附「開啟」按鈕（多半是檔案到了、還沒勾改善完成）
+  const impFile = c => +c.改善檔數 >= 1 ? ' <button class="b lbtn" data-imp="1" data-fid="' + esc(c.改善檔ID) + '" data-fn="' + esc(c.改善檔名) + '" title="線上開啟' + (+c.改善檔數 > 1 ? '最新一份' : '') + '：' + esc(c.改善檔名) + '">📄 改善檔' + (+c.改善檔數 > 1 ? '（' + c.改善檔數 + ' 份）' : '') + '</button>' : '';
+  $('dueImp').innerHTML = imp.map(c => item(c, impDue(c)).replace(/<\/div>$/, impFile(c) + '</div>')).join('') || '<p class="cnt">沒有未完成的改善期限</p>';
   // 待發文：查核日已到、還沒勾「發文」，查核日舊的排前面
   const today = todayStr();
   const send = live.filter(c => c.日期 && c.日期 <= today && c.發文 !== true).sort((a, b) => a.日期 < b.日期 ? -1 : 1);
@@ -3594,7 +3596,10 @@ function renderDue() {
   $('duePend').innerHTML = pend.map(c => '<div class="it" data-id="' + c.案件編號 + '"><span class="d">' + R(c.日期) + '</span> ' + esc(c.單位) +
     '<br><span class="cnt">' + esc(c.項目) + '｜' + esc(c.工程名稱) + '</span></div>').join('') || '<p class="cnt">沒有待登錄結果的案件</p>';
 }
-$('v-due').addEventListener('click', e => { const it = e.target.closest('.it'); if (it) openCase(it.dataset.id); });
+$('v-due').addEventListener('click', e => {
+  const f = e.target.closest('[data-fid]'); if (f) { viewFile(f); return; }   // 改善檔按鈕：直接開檔，不開案件
+  const it = e.target.closest('.it'); if (it) openCase(it.dataset.id);
+});
 
 /* ===================== 案件對話框 ===================== */
 const FIELDS = ['日期', '項目', '單位', '工作人員', '工程名稱', '委員1', '委員2', '領隊', '所屬計畫', '報部改善期限', '檢驗拆驗', '備註'];
