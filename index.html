@@ -537,6 +537,7 @@ dialog.msheet::backdrop{background:rgba(15,23,32,.45);overflow:hidden;overscroll
     <button data-v="goal" data-p="年度目標">年度目標</button>
     <button data-v="month" data-p="督導月統計表">督導月統計表</button>
     <button data-v="sug" data-p="代碼建議（實驗）">代碼建議 <span class="badge" style="background:#fff4e0;color:#b26a00">實驗</span></button>
+    <button data-v="hand" data-p="手寫辨識,系統維護">委員手寫辨識</button>
     <button data-v="admin" class="hide" id="navAdmin" data-p="帳號管理,系統維護">管理</button>
   </nav>
 </header>
@@ -603,9 +604,10 @@ dialog.msheet::backdrop{background:rgba(15,23,32,.45);overflow:hidden;overscroll
       <div class="card" id="sysCard">
         <h3 style="margin-top:0">系統作業</h3>
         <div class="row"><button class="b" id="btnSync">立即同步 Google 日曆</button><span class="cnt" id="syncInfo"></span></div>
+        <div class="row hide" id="schedRow" style="margin-top:10px"><button class="b" id="btnSched">立即同步排程表</button><span class="cnt" id="schedInfo"></span></div>
         <div class="row" style="margin-top:10px"><button class="b" id="btnHol">更新國定假日</button><span class="cnt">從新北市資料開放平臺下載行政機關辦公日曆</span></div>
         <div class="row" style="margin-top:10px"><button class="b" id="btnBackup">立即備份資料庫</button><a class="b hide" id="bkFolder" target="_blank" rel="noopener" style="text-decoration:none">開啟備份資料夾</a><span class="cnt" id="bkInfo"></span></div>
-        <div class="row" style="margin-top:10px"><button class="b" id="btnReview">檢視搬遷待確認清單</button></div>
+        <div class="row" style="margin-top:10px"><button class="b" id="btnReview">檢視待確認清單（搬遷、排程表）</button></div>
         <div id="reviewBox" class="tbl hide" style="margin-top:10px;max-height:420px"></div>
       </div>
       <div class="card" id="tenderCard" style="grid-column:1/-1">
@@ -743,6 +745,37 @@ dialog.msheet::backdrop{background:rgba(15,23,32,.45);overflow:hidden;overscroll
       <h3 style="margin:0 0 6px">更新模型（系統維護）</h3>
       <p class="cnt" style="margin:0 0 8px">選擇本機 export_model.py 匯出的「代碼建議模型_日期.json」。檔案在瀏覽器壓縮後上傳到擁有者雲端硬碟，並覆蓋目前模型；模型檔屬內部資料，請勿另行公開。</p>
       <div class="row"><input type="file" id="sgFile" accept=".json"><button class="b p" id="sgUp">上傳模型</button><span class="cnt" id="sgUpMsg"></span></div>
+    </div>
+  </section>
+
+  <section id="v-hand" class="ix hide">
+    <div class="tiles">
+      <div class="tile"><div class="l">今日辨識（Gemini 免費額度）</div><div class="v"><span id="hdToday">—</span> <small class="cnt">/ 上限 <span id="hdLimit">—</span> 次</small></div></div>
+      <div class="tile"><div class="l">本月累計</div><div class="v"><span id="hdMonth">—</span> <small class="cnt">次｜共 <span id="hdPages">—</span> 頁</small></div></div>
+      <div class="tile"><div class="l">額度重置（台灣時間）</div><div class="v" id="hdReset">—</div></div>
+      <div class="tile"><div class="l">每分鐘上限</div><div class="v"><span id="hdRpm">—</span> <small class="cnt">次</small></div></div>
+    </div>
+    <div class="card" style="margin-bottom:12px">
+      <h3 style="margin:0 0 8px">1. 選擇案件與委員</h3>
+      <div class="row" style="gap:8px;flex-wrap:wrap">
+        <label class="cnt" for="hdCase">案件（可不選，只做辨識）</label>
+        <input id="hdCase" list="hdCaseList" placeholder="輸入工程名稱或案件編號" style="flex:1;min-width:240px"><datalist id="hdCaseList"></datalist>
+        <label class="cnt" for="hdCom">委員</label>
+        <input id="hdCom" list="hdComList" placeholder="委員姓名（建議填，會參考這位委員的更正紀錄）" style="min-width:180px"><datalist id="hdComList"></datalist>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:12px">
+      <h3 style="margin:0 0 8px">2. 上傳評分表</h3>
+      <p class="cnt" style="margin:0 0 8px">同一位委員的多頁一起選（照片或 PDF，最多 10 頁）。一次辨識算 1 次請求，不管幾頁。</p>
+      <div class="row" style="gap:8px;flex-wrap:wrap"><input type="file" id="hdFiles" accept="image/*,application/pdf" multiple>
+        <span class="cnt" id="hdPick"></span><span class="sp"></span><button class="b p" id="hdGo">開始辨識</button></div>
+      <div id="hdThumbs" class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px"></div>
+    </div>
+    <div class="card hide" id="hdOut">
+      <div class="row" style="flex-wrap:wrap;gap:8px"><h3 style="margin:0">3. 辨識結果</h3><span class="cnt" id="hdMeta"></span></div>
+      <p class="cnt" style="margin:6px 0">內容可以直接修改。黃底是 AI 不確定的字，請特別確認。改完按「儲存更正紀錄」，下次辨識同一位委員時 AI 會參考。</p>
+      <div style="overflow-x:auto"><table class="st" id="hdTbl"><thead><tr><th>#</th><th>段落</th><th>類別</th><th style="min-width:280px">內容</th><th>代碼</th><th>等級</th></tr></thead><tbody></tbody></table></div>
+      <div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap"><button class="b p" id="hdCopy">複製優缺點文字</button><button class="b" id="hdFix">儲存更正紀錄</button><span class="cnt" id="hdUse"></span></div>
     </div>
   </section>
 
@@ -1683,6 +1716,7 @@ if(!window.REC_EMBED) recStart();
   <div class="dlg">
     <header><h3 id="dlgTitle">新增行程</h3><span class="sp"></span><span id="dlgStatus"></span></header>
     <div class="bd">
+      <p class="cnt hide" id="dlgSched" style="margin:0 0 8px">這個年度的行程以排程表為準，在這裡修改也會寫回排程表。<a target="_blank" rel="noopener">開啟排程表</a></p>
       <div class="fg">
         <label class="req">日期</label><div class="row" style="gap:6px;flex-wrap:nowrap"><input type="date" id="c日期" style="flex:1"><select id="c預定月份" class="hide" style="flex:1"></select><label style="white-space:nowrap;font-size:13px"><input type="checkbox" id="cUndated"> 日期未定</label></div>
         <label class="req">項目</label><select id="c項目"></select>
@@ -1791,6 +1825,7 @@ const PERM_GROUPS = [
   ['督導查核紀錄', [['督導紀錄檢視', '在清單直接開啟紀錄表原檔（.odt 在系統內預覽）'], ['督導紀錄編輯', '清單「登錄紀錄／修改紀錄」進入督導查核紀錄分頁：登錄結果、上傳紀錄表、紀錄表轉檔、批次匯入（含暫存區）']]],
   ['統計', [['統計', '統計分頁；缺失彙整與統計一覽表下載 Excel、存到雲端硬碟'], ['年度目標', '年度目標頁：各年度督導、代部查核件數與目標達成率（檢視、下載）'], ['委員統計', '委員統計表與委員出席明細'], ['督導月統計表', '督導月統計表選單（檢視、下載 Excel）'], ['統計設定', '修改年度目標件數、計畫起始日與月統計表手填欄位']]],
   ['管理', [['帳號管理', '帳號與權限、各帳號操作紀錄（儲存帳號時自動更新檔案資料夾共用）'], ['系統維護', '日曆同步、國定假日、搬遷待確認清單、標案清單上傳、改善檔案自動匯入與待對應處理、資料庫備份、代碼建議模型更新']]],
+  ['委員手寫辨識', [['手寫辨識', '委員手寫辨識分頁：上傳評分表照片或 PDF，用 Gemini 免費額度辨識優缺點（系統維護者也能用；管理者預設不含，需個別勾選）']]],
   ['實驗功能', [['代碼建議（實驗）', '代碼建議分頁：依缺失紀錄文字建議缺失代碼、送出回饋、查看回饋統計（不寫入正式資料；管理者預設不含，需個別勾選）']]]
 ];
 /** 權限顯示名稱：後台存的權限代碼不改（避免既有帳號失效），畫面上改用新名稱 */
@@ -1907,6 +1942,9 @@ function applyInit(d, stale) {
     $('btnNew').classList.toggle('hide', !canEdit() || S.view === 'rec' || S.view === 'stat');
     $('btnBatch').classList.toggle('hide', !canEdit() || S.view === 'rec' || S.view === 'stat');
     $('syncInfo').textContent = (stale ? '（顯示暫存資料，更新中…）' : '') + (d.calEnabled ? ('上次同步：' + (R(d.lastSync) || '—')) : '（日曆同步尚未啟用）');
+    S.sched = d.sched || [];   // 以排程表為準的年度（116 年起）
+    $('schedRow').classList.toggle('hide', !S.sched.length);
+    $('schedInfo').textContent = S.sched.map(x => x.year).join('、') + ' 年連動排程表｜上次同步：' + (d.schedLast || '—');
     // 對話框開著時不重建下拉選單，避免清掉正在輸入的內容
     if ($('dlgMask').classList.contains('hide')) fillStatic();
     else $('selYear').innerHTML = S.years.map(y => '<option value="' + y + '"' + (y === S.year ? ' selected' : '') + '>' + y + ' 年度</option>').join('');
@@ -2086,6 +2124,86 @@ const CODESUG = (() => {
 })();
 
 /* ===================== 代碼建議（實驗）分頁 ===================== */
+/* ===================== 委員手寫辨識 =====================
+ * 照片在瀏覽器先縮小（長邊 1800 像素 JPEG）再送後台；PDF 直接送（單檔上限 15MB）。
+ * 一次辨識＝1 次 Gemini 請求，後台記錄用量，畫面顯示今日次數與額度。 */
+const HAND = (() => {
+  let files = [], orig = [], items = [];
+  const SEC = { A1: '主辦機關', A2: '監造單位', B: '承攬廠商', W1: '施工品質', W2: '材料設備', W3: '安全衛生', S5: '規劃設計', S6: '其他建議' };
+  function showUsage(u) {
+    if (!u) return;
+    $('hdToday').textContent = u.today; $('hdLimit').textContent = u.limit; $('hdMonth').textContent = u.month;
+    $('hdPages').textContent = u.monthPages; $('hdReset').textContent = u.reset; $('hdRpm').textContent = u.rpm;
+  }
+  async function open() {
+    $('hdComList').innerHTML = ((S.refs && S.refs.committees) || []).map(n => '<option value="' + esc(n) + '">').join('');
+    $('hdCaseList').innerHTML = (S.cases || []).filter(c => c.狀態 !== '已作廢').slice().sort((a, b) => String(b.日期).localeCompare(String(a.日期)))
+      .map(c => '<option value="' + esc(c.案件編號 + '｜' + R(c.日期 || '') + '｜' + c.單位 + '｜' + c.工程名稱) + '">').join('');
+    try { showUsage(await api('handUsage')); } catch (e) { toast(errMsg(e), 4000); }
+  }
+  const caseId = () => (String($('hdCase').value).match(/^\d+-\d+/) || [''])[0];
+  $('hdCase').addEventListener('change', () => {
+    const c = (S.cases || []).find(x => x.案件編號 === caseId());
+    if (c) $('hdComList').innerHTML = [c.委員1, c.委員2].filter(Boolean).concat((S.refs && S.refs.committees) || []).map(n => '<option value="' + esc(n) + '">').join('');
+  });
+  const readB64 = blob => new Promise((ok, ng) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = ng; r.readAsDataURL(blob); });
+  async function shrink(f) {
+    const bmp = await createImageBitmap(f), k = Math.min(1, 1800 / Math.max(bmp.width, bmp.height));
+    const cv = document.createElement('canvas'); cv.width = Math.round(bmp.width * k); cv.height = Math.round(bmp.height * k);
+    cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height);
+    const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.85));
+    return { mimeType: 'image/jpeg', data: await readB64(blob), url: URL.createObjectURL(blob) };
+  }
+  $('hdFiles').addEventListener('change', async e => {
+    files = []; $('hdThumbs').innerHTML = '';
+    const list = [...e.target.files].slice(0, 10);
+    for (const f of list) {
+      try {
+        if (f.type === 'application/pdf') {
+          if (f.size > 15 * 1024 * 1024) { toast(f.name + ' 超過 15MB，請改拍照或分頁上傳', 5000); continue; }
+          files.push({ mimeType: 'application/pdf', data: await readB64(f), name: f.name });
+        } else files.push(Object.assign(await shrink(f), { name: f.name }));
+      } catch (x) { toast('無法讀取 ' + f.name, 4000); }
+    }
+    $('hdThumbs').innerHTML = files.map((f, i) => f.url ? '<img src="' + f.url + '" alt="第' + (i + 1) + '頁" style="height:84px;border:1px solid var(--line);border-radius:4px">' : '<span class="badge">' + esc(f.name) + '</span>').join('');
+    $('hdPick').textContent = files.length ? '共 ' + files.length + ' 個檔案，將送出 1 次請求' : '';
+  });
+  $('hdGo').onclick = async () => {
+    if (!files.length) return toast('請先選擇評分表檔案', 3000);
+    loading(true, '辨識中，約需 10～40 秒…');
+    try {
+      const r = await api('handRecognize', { pages: files.map(f => ({ mimeType: f.mimeType, data: f.data })), committee: $('hdCom').value.trim(), caseId: caseId() });
+      const d = r.result; items = d.items || []; orig = items.map(it => it.text);
+      if (!$('hdCom').value.trim() && d.committee) $('hdCom').value = d.committee;
+      $('hdMeta').textContent = [d.committee, d.totalScore && '總分 ' + d.totalScore, (d.planProgress || d.actualProgress) && '預定 ' + (d.planProgress || '—') + '%／實際 ' + (d.actualProgress || '—') + '%'].filter(Boolean).join('｜');
+      $('hdTbl').tBodies[0].innerHTML = items.map((it, i) => '<tr><td>' + (i + 1) + '</td><td>' + esc(SEC[it.section] || it.section) + '</td><td>' + esc(it.category) + '</td>' +
+        '<td><textarea data-i="' + i + '" rows="2" style="width:100%;min-width:260px' + (it.uncertain ? ';background:#fff7d6' : '') + '">' + esc(it.text) + '</textarea></td>' +
+        '<td><input data-c="' + i + '" value="' + esc(it.code) + '" style="width:110px"></td><td><input data-l="' + i + '" value="' + esc(it.level) + '" style="width:40px"></td></tr>').join('') ||
+        '<tr><td colspan="6">沒有辨識到委員填寫的內容</td></tr>';
+      const u = d._usage || {};
+      $('hdUse').textContent = '本次用量：輸入 ' + (u.promptTokenCount || '—') + '／輸出 ' + (u.candidatesTokenCount || '—') + ' tokens｜模型 ' + (d._model || '') + '｜耗時 ' + Math.round(r.ms / 1000) + ' 秒';
+      $('hdOut').classList.remove('hide'); showUsage(r.usage);
+    } catch (e) { toast(errMsg(e), 6000); try { showUsage(await api('handUsage')); } catch (x) { } }
+    finally { loading(false); }
+  };
+  const cur = () => items.map((it, i) => Object.assign({}, it, { text: $('hdTbl').querySelector('[data-i="' + i + '"]').value.trim(),
+    code: $('hdTbl').querySelector('[data-c="' + i + '"]').value.trim(), level: $('hdTbl').querySelector('[data-l="' + i + '"]').value.trim() }));
+  $('hdCopy').onclick = async () => {
+    const list = cur(), out = [];
+    ['優點', '缺點', '規劃設計建議', '其他建議'].forEach(cat => {
+      const xs = list.filter(x => x.category === cat); if (!xs.length) return;
+      out.push(cat + '：'); xs.forEach((x, i) => out.push((i + 1) + '. ' + x.text + (x.code ? '（' + x.code + (x.level ? ' ' + x.level : '') + '）' : '')));
+    });
+    try { await navigator.clipboard.writeText(out.join('\n')); toast('已複製', 2000); } catch (e) { toast('無法複製，請手動選取', 3000); }
+  };
+  $('hdFix').onclick = async () => {
+    const pairs = cur().map((x, i) => [orig[i], x.text]).filter(p => p[0] !== p[1]);
+    if (!pairs.length) return toast('內容沒有修改，不用儲存', 3000);
+    try { const r = await api('handSaveFix', { committee: $('hdCom').value.trim(), caseId: caseId(), pairs: pairs }); orig = cur().map(x => x.text); toast('已儲存 ' + r.saved + ' 筆更正', 3000); }
+    catch (e) { toast(errMsg(e), 5000); }
+  };
+  return { open };
+})();
 const SUG = (() => {
   let M = null, ver = '', loading = null, rows = [];
   /** gzip base64 → JSON（瀏覽器內建解壓縮） */
@@ -2222,12 +2340,13 @@ function setView(v) {
   if (!$('v-' + v)) v = 'list';
   S.view = v;
   [...$('nav').querySelectorAll('button')].forEach(x => x.classList.toggle('on', x.dataset.v === v));
-  ['cal', 'list', 'due', 'admin', 'rec', 'stat', 'goal', 'month', 'sug'].forEach(x => $('v-' + x).classList.toggle('hide', x !== v));
+  ['cal', 'list', 'due', 'admin', 'rec', 'stat', 'goal', 'month', 'sug', 'hand'].forEach(x => $('v-' + x).classList.toggle('hide', x !== v));
   // 督導紀錄有自己的案件清單（不分年度），隱藏年度選單與新增鈕
-  $('selYear').classList.toggle('hide', v === 'rec' || v === 'stat' || v === 'goal' || v === 'month' || v === 'sug');
-  $('btnNew').classList.toggle('hide', v === 'rec' || v === 'stat' || v === 'goal' || v === 'month' || v === 'sug' || !(S.me && canEdit()));
+  $('selYear').classList.toggle('hide', v === 'rec' || v === 'stat' || v === 'goal' || v === 'month' || v === 'sug' || v === 'hand');
+  $('btnNew').classList.toggle('hide', v === 'rec' || v === 'stat' || v === 'goal' || v === 'month' || v === 'sug' || v === 'hand' || !(S.me && canEdit()));
   $('btnBatch').classList.toggle('hide', $('btnNew').classList.contains('hide'));
   if (v === 'sug') SUG.open();
+  if (v === 'hand') HAND.open();
   if (v === 'stat' || v === 'goal' || v === 'month') setTimeout(loadStats, 0);
   if (v === 'rec' && !S._recStarted) { S._recStarted = true; REC.start(); }
   syncUrl();
@@ -3542,6 +3661,8 @@ function openCase(id, date) {
   $('c預定月份').value = und ? (c.預定月份 || '') : ''; $('c預定月份').disabled = ro;
   syncUndated();
   ['dlgWarn', 'dlgErr', 'cancelBox', 'voidBox', 'btnForce'].forEach(x => $(x).classList.add('hide'));
+  const sl = (S.sched || []).find(x => String(x.year) === String(c ? c.年度 : S.year));
+  $('dlgSched').classList.toggle('hide', !sl); if (sl) $('dlgSched').querySelector('a').href = sl.url;
   const off = !!(c && (c.狀態 === '已取消' || c.狀態 === '已作廢'));
   $('btnSave').classList.toggle('hide', ro || off);
   $('btnCancel').classList.toggle('hide', ro || !c || !(c.狀態 === '已排定' || c.狀態 === '待登錄結果'));
@@ -4461,6 +4582,11 @@ $('btnSync').onclick = async () => {
   loading(true, '同步日曆中（首次可能需 1 分鐘）…');
   try { const r = await api('syncNow'); toast(r.msg || '完成', 4000); if (r.ok) $('syncInfo').textContent = '剛剛同步'; }
   catch (e) { toast(errMsg(e), 4000); } finally { loading(false); }
+};
+$('btnSched').onclick = async () => {
+  loading(true, '同步排程表中…');
+  try { const r = await api('schedSync'); toast(r.msg || '完成', 5000); if (r.ok) { $('schedInfo').textContent = '剛剛同步'; boot(S.year, true); } }
+  catch (e) { toast(errMsg(e), 5000); } finally { loading(false); }
 };
 $('btnHol').onclick = async () => {
   loading(true, '下載國定假日…');
