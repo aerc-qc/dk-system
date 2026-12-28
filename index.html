@@ -1735,6 +1735,8 @@ if(!window.REC_EMBED) recStart();
         <label>本署改善期限</label><div><span class="calc" id="calcImp">—</span> <span class="cnt">（報部前 7 天）</span></div>
         <label>改善完成</label><div><label><input type="checkbox" id="c改善完成"> 已完成</label></div>
         <label>檢驗拆驗</label><select id="c檢驗拆驗"><option value="">未填</option><option>有</option><option>無</option></select>
+        <label>發文</label><div><label><input type="checkbox" id="c發文"> 已發文</label></div>
+        <label>展延</label><div><label><input type="checkbox" id="c是否展延"> 已展延</label> <input type="date" id="c展延期限" title="展延期限"></div>
         <label>備註</label><div class="full"><textarea id="c備註" rows="2"></textarea></div>
       </div>
       <div id="dlgWarn" class="warnbox hide"></div>
@@ -2351,7 +2353,7 @@ function setView(v) {
   if (v === 'rec' && !S._recStarted) { S._recStarted = true; REC.start(); }
   syncUrl();
 }
-['c日期', 'c報部改善期限', 'stFrom', 'stTo', 'tgStart'].forEach(rocInput);
+['c日期', 'c報部改善期限', 'c展延期限', 'stFrom', 'stTo', 'tgStart'].forEach(rocInput);
 const CASE_ID = (new URLSearchParams(location.search).get('id') || '').replace(/[^0-9\-]/g, '');
 setView(S.view);
 if (S.view === 'rec' && CASE_ID) REC.open(CASE_ID);
@@ -2401,7 +2403,7 @@ function renderCal() {
     (byDate[c.日期] = byDate[c.日期] || []).push(c);
     if (c.狀態 !== '已取消' && showD) {
       if (c.紀錄表期限) { const k = c.紀錄表期限; (rec[k] = rec[k] || {}); rec[k][c.單位] = (rec[k][c.單位] || 0) + 1; }
-      if (c.報部改善期限 && c.改善完成 !== true) { const k = c.報部改善期限; (imp[k] = imp[k] || {}); imp[k][c.單位] = (imp[k][c.單位] || 0) + 1; }
+      if (impDue(c) && c.改善完成 !== true) { const k = impDue(c); (imp[k] = imp[k] || {}); imp[k][c.單位] = (imp[k][c.單位] || 0) + 1; }
     }
   });
   const today = todayStr();
@@ -2568,7 +2570,7 @@ function renderList() {
   $('listBody').innerHTML = list.map(c => '<tr data-id="' + c.案件編號 + '"' + (c.狀態 === '已取消' || c.狀態 === '已作廢' ? ' class="cx"' : '') + '>' +
     '<td>' + dateText(c) + '</td><td>' + esc(c.項目) + '</td><td>' + esc(c.單位) + '</td><td>' + esc(c.工程名稱) + '</td>' +
     '<td>' + esc([c.委員1, c.委員2].filter(x => x).join('、')) + '</td><td>' + esc(c.領隊) + '</td>' +
-    '<td>' + stBadge(c) + '</td><td>' + R(c.紀錄表期限) + '</td><td>' + R(c.報部改善期限) + (c.改善完成 === true ? ' ✔' : '') + '</td>' +
+    '<td>' + stBadge(c) + '</td><td>' + R(c.紀錄表期限) + '</td><td>' + R(impDue(c)) + (c.是否展延 === true && c.展延期限 ? ' <span class="cnt">展延</span>' : '') + (c.改善完成 === true ? ' ✔' : '') + '</td>' +
     '<td style="text-align:center">' + (c.檢驗拆驗 ? '<span class="insp ' + (c.檢驗拆驗 === '有' ? 'y' : 'n') + '">' + esc(c.檢驗拆驗) + '</span>' : '') + '</td>' +
     '<td>' + impCell(c) + '</td><td>' + recCell(c) + '</td></tr>').join('') ||
     '<tr><td colspan="12" class="cnt">沒有符合條件的案件</td></tr>';
@@ -2655,7 +2657,7 @@ async function downloadXlsx(name, sheet, head, rows) {
 }
 /* 行程清單：目前篩選結果 */
 function listExport() {
-  const cols = ['案件編號', '日期', '預定月份', '項目', '單位', '工程名稱', '委員1', '委員2', '領隊', '工作人員', '狀態', '取消原因', '紀錄表期限', '報部改善期限', '本署改善期限', '改善完成', '檢驗拆驗', '成績', '成績等級', '缺失數', '標案編號', '所屬計畫', '縣市鄉鎮', '發包預算', '契約金額', '金額等級', '設計單位', '監造單位', '承包商', '專案管理單位', '自辦委外'];
+  const cols = ['案件編號', '日期', '預定月份', '項目', '單位', '工程名稱', '委員1', '委員2', '領隊', '工作人員', '狀態', '取消原因', '紀錄表期限', '報部改善期限', '本署改善期限', '改善完成', '發文', '是否展延', '展延期限', '檢驗拆驗', '成績', '成績等級', '缺失數', '標案編號', '所屬計畫', '縣市鄉鎮', '發包預算', '契約金額', '金額等級', '設計單位', '監造單位', '承包商', '專案管理單位', '自辦委外'];
   return { head: cols, rows: filtered().map(c => cols.map(k => k === '成績等級' ? gradeOf(c.成績) : k === '狀態' ? stOf(c) : c[k] === true ? '是' : c[k] === false ? '' : c[k])) };
 }
 $('btnCsv').onclick = () => { const d = listExport(); downloadCsv(S.year + '年度行程清單', d.head, d.rows); };
@@ -3568,18 +3570,20 @@ document.addEventListener('click', e => {
 });
 
 /* ===================== 期限提醒 ===================== */
+// 改善期限：有展延就看展延期限
+function impDue(c) { return c.是否展延 === true && c.展延期限 ? c.展延期限 : c.報部改善期限; }
 function daysFrom(ds) { const t = new Date(todayStr()), d = new Date(ds); return Math.round((d - t) / 86400000); }
 function renderDue() {
   const live = S.cases.filter(c => c.狀態 !== '已取消' && c.狀態 !== '已作廢');
   const rec = live.filter(c => c.紀錄表期限 && daysFrom(c.紀錄表期限) >= -3 && daysFrom(c.紀錄表期限) <= 14).sort((a, b) => a.紀錄表期限 < b.紀錄表期限 ? -1 : 1);
-  const imp = live.filter(c => c.報部改善期限 && c.改善完成 !== true).sort((a, b) => a.報部改善期限 < b.報部改善期限 ? -1 : 1);
+  const imp = live.filter(c => impDue(c) && c.改善完成 !== true).sort((a, b) => impDue(a) < impDue(b) ? -1 : 1);
   const item = (c, ds) => {
     const n = daysFrom(ds), cls = n < 0 ? 'late' : n <= 3 ? 'soon' : '';
     return '<div class="it" data-id="' + c.案件編號 + '"><span class="d ' + cls + '">' + R(ds) + '（' + (n < 0 ? '逾期 ' + (-n) + ' 天' : n === 0 ? '今天' : '剩 ' + n + ' 天') + '）</span> ' +
       esc(c.單位) + '<br><span class="cnt">' + esc(c.項目) + '｜' + esc(c.工程名稱) + '（' + dateText(c) + '）</span></div>';
   };
   $('dueRec').innerHTML = rec.map(c => item(c, c.紀錄表期限)).join('') || '<p class="cnt">近期沒有紀錄表期限</p>';
-  $('dueImp').innerHTML = imp.map(c => item(c, c.報部改善期限)).join('') || '<p class="cnt">沒有未完成的改善期限</p>';
+  $('dueImp').innerHTML = imp.map(c => item(c, impDue(c))).join('') || '<p class="cnt">沒有未完成的改善期限</p>';
   const pend = live.filter(c => c.狀態 === '待登錄結果').sort((a, b) => a.日期 < b.日期 ? -1 : 1);
   $('duePend').innerHTML = pend.map(c => '<div class="it" data-id="' + c.案件編號 + '"><span class="d">' + R(c.日期) + '</span> ' + esc(c.單位) +
     '<br><span class="cnt">' + esc(c.項目) + '｜' + esc(c.工程名稱) + '</span></div>').join('') || '<p class="cnt">沒有待登錄結果的案件</p>';
@@ -3652,6 +3656,8 @@ function openCase(id, date) {
   $('dlgStatus').innerHTML = c ? stBadge(c) + (c.取消原因 ? ' <span class="cnt">原因：' + esc(c.取消原因) + '</span>' : '') : '';
   FIELDS.forEach(f => { $('c' + f).value = c ? (c[f] || '') : ''; $('c' + f).disabled = ro; });
   $('c改善完成').checked = !!(c && c.改善完成 === true); $('c改善完成').disabled = ro;
+  ['發文', '是否展延'].forEach(f => { $('c' + f).checked = !!(c && c[f] === true); $('c' + f).disabled = ro; });
+  $('c展延期限').value = c ? (c.展延期限 || '') : ''; $('c展延期限').disabled = ro;
   if (!c && date) $('c日期').value = date;
   // 日期未定（預定月份選單：該年度 1～12 月）
   const yy = +(c ? c.年度 : S.year) + 1911;
@@ -3978,6 +3984,7 @@ function formData() {
   if ($('cUndated').checked) { o.日期 = ''; o.預定月份 = $('c預定月份').value; o.年度 = S.editing ? S.editing.年度 : S.year; }
   else o.預定月份 = '';
   o.改善完成 = $('c改善完成').checked;
+  o.發文 = $('c發文').checked; o.是否展延 = $('c是否展延').checked; o.展延期限 = $('c展延期限').value;
   INFO_F.forEach(k => { o[k] = $('i' + k).value.trim(); });   // 金額等級、自辦委外由後台判斷
   ['發包預算', '契約金額'].forEach(k => { o[k] = o[k].replace(/[,，\s]/g, ''); });
   if (S.editing) { o.案件編號 = S.editing.案件編號; o._ver = S.editing.修改時間; }
