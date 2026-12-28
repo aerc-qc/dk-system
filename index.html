@@ -350,6 +350,7 @@ button:disabled{opacity:.5;cursor:default}
 .log div{padding:4px 0;border-bottom:1px dashed var(--line)}
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#263238;color:#fff;padding:10px 18px;border-radius:6px;z-index:99;opacity:0;transition:opacity .2s;pointer-events:none}
 #toast.on{opacity:.95}
+#undoBar{position:fixed;bottom:64px;left:50%;transform:translateX(-50%);background:#263238;color:#fff;padding:8px 10px 8px 16px;border-radius:6px;z-index:99;display:flex;gap:10px;align-items:center}
 #loading{position:fixed;inset:0;background:rgba(255,255,255,.7);display:flex;align-items:center;justify-content:center;z-index:90;font-size:15px;color:var(--mute)}
 .spin{width:22px;height:22px;border:3px solid #cfd8e3;border-top-color:var(--pri);border-radius:50%;animation:s 1s linear infinite;margin-right:10px}
 @keyframes s{to{transform:rotate(360deg)}}
@@ -1811,6 +1812,7 @@ if(!window.REC_EMBED) recStart();
 </dialog>
 <datalist id="dlTender"></datalist><datalist id="dlCom"></datalist><datalist id="dlLeader"></datalist><datalist id="dlStaff"></datalist>
 <div id="toast"></div>
+<div id="undoBar" class="hide"><span></span> <button class="b lbtn" type="button">復原</button></div>
 <div id="loading"><div class="spin"></div><span id="loadingMsg">載入中…</span></div>
 
 <script>
@@ -3586,17 +3588,36 @@ function renderDue() {
   $('dueRec').innerHTML = rec.map(c => item(c, c.紀錄表期限)).join('') || '<p class="cnt">近期沒有紀錄表期限</p>';
   // 已有改善檔的，附「開啟」按鈕（多半是檔案到了、還沒勾改善完成）
   const impFile = c => +c.改善檔數 >= 1 ? ' <button class="b lbtn" data-imp="1" data-fid="' + esc(c.改善檔ID) + '" data-fn="' + esc(c.改善檔名) + '" title="線上開啟' + (+c.改善檔數 > 1 ? '最新一份' : '') + '：' + esc(c.改善檔名) + '">📄 改善檔' + (+c.改善檔數 > 1 ? '（' + c.改善檔數 + ' 份）' : '') + '</button>' : '';
-  $('dueImp').innerHTML = imp.map(c => item(c, impDue(c)).replace(/<\/div>$/, impFile(c) + '</div>')).join('') || '<p class="cnt">沒有未完成的改善期限</p>';
+  // 有行程編輯權限者可以直接勾（勾完幾秒內可以復原）
+  const quick = (c, f, label) => canEdit() ? ' <button class="b lbtn" data-quick="' + f + '" data-qid="' + c.案件編號 + '">✔ ' + label + '</button>' : '';
+  $('dueImp').innerHTML = imp.map(c => item(c, impDue(c)).replace(/<\/div>$/, impFile(c) + quick(c, '改善完成', '改善完成') + '</div>')).join('') || '<p class="cnt">沒有未完成的改善期限</p>';
   // 待發文：查核日已到、還沒勾「發文」，查核日舊的排前面
   const today = todayStr();
   const send = live.filter(c => c.日期 && c.日期 <= today && c.發文 !== true).sort((a, b) => a.日期 < b.日期 ? -1 : 1);
   $('dueSend').innerHTML = send.map(c => '<div class="it" data-id="' + c.案件編號 + '"><span class="d">' + R(c.日期) + '（查核後 ' + (-daysFrom(c.日期)) + ' 天）</span> ' + esc(c.單位) +
-    '<br><span class="cnt">' + esc(c.項目) + '｜' + esc(c.工程名稱) + '</span></div>').join('') || '<p class="cnt">沒有待發文的案件</p>';
+    '<br><span class="cnt">' + esc(c.項目) + '｜' + esc(c.工程名稱) + '</span>' + quick(c, '發文', '已發文') + '</div>').join('') || '<p class="cnt">沒有待發文的案件</p>';
   const pend = live.filter(c => c.狀態 === '待登錄結果').sort((a, b) => a.日期 < b.日期 ? -1 : 1);
   $('duePend').innerHTML = pend.map(c => '<div class="it" data-id="' + c.案件編號 + '"><span class="d">' + R(c.日期) + '</span> ' + esc(c.單位) +
     '<br><span class="cnt">' + esc(c.項目) + '｜' + esc(c.工程名稱) + '</span></div>').join('') || '<p class="cnt">沒有待登錄結果的案件</p>';
 }
+/** 期限提醒直接勾「改善完成」「發文」：只送這一欄，存好後顯示可以復原的提示 */
+async function quickSet(id, f, v, undo) {
+  const c = S.cases.find(x => x.案件編號 === id); if (!c) return;
+  loading(true, '儲存中…');
+  try {
+    const r = await api('saveCase', { case: { 案件編號: id, _ver: c.修改時間, [f]: v } });
+    if (r.needConfirm) { openCase(id); return; }   // 有需要確認的情形就改用案件視窗
+    upsert(r.case); render(); dataChanged({ id: id });
+    const bar = $('undoBar');
+    clearTimeout(bar._t); bar.classList.add('hide');
+    if (undo) return toast('已復原 ' + id);
+    bar.querySelector('span').textContent = (v ? '已勾「' : '已取消「') + f + '」：' + c.工程名稱;
+    bar.querySelector('button').onclick = () => { bar.classList.add('hide'); quickSet(id, f, !v, true); };
+    bar.classList.remove('hide'); bar._t = setTimeout(() => bar.classList.add('hide'), 8000);
+  } catch (e) { toast(errMsg(e), 4000); } finally { loading(false); }
+}
 $('v-due').addEventListener('click', e => {
+  const q = e.target.closest('[data-quick]'); if (q) { quickSet(q.dataset.qid, q.dataset.quick, true); return; }
   const f = e.target.closest('[data-fid]'); if (f) { viewFile(f); return; }   // 改善檔按鈕：直接開檔，不開案件
   const it = e.target.closest('.it'); if (it) openCase(it.dataset.id);
 });
