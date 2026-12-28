@@ -604,7 +604,7 @@ dialog.msheet::backdrop{background:rgba(15,23,32,.45);overflow:hidden;overscroll
       <div class="card" id="sysCard">
         <h3 style="margin-top:0">系統作業</h3>
         <div class="row"><button class="b" id="btnSync">立即同步 Google 日曆</button><span class="cnt" id="syncInfo"></span></div>
-        <div class="row hide" id="schedRow" style="margin-top:10px"><button class="b" id="btnSched">立即同步排程表</button><span class="cnt" id="schedInfo"></span></div>
+        <div class="row hide" id="schedRow" style="margin-top:10px"><span class="cnt" id="schedInfo"></span></div>
         <div class="row" style="margin-top:10px"><button class="b" id="btnHol">更新國定假日</button><span class="cnt">從新北市資料開放平臺下載行政機關辦公日曆</span></div>
         <div class="row" style="margin-top:10px"><button class="b" id="btnBackup">立即備份資料庫</button><a class="b hide" id="bkFolder" target="_blank" rel="noopener" style="text-decoration:none">開啟備份資料夾</a><span class="cnt" id="bkInfo"></span></div>
         <div class="row" style="margin-top:10px"><button class="b" id="btnReview">檢視待確認清單（搬遷、排程表）</button></div>
@@ -4582,11 +4582,6 @@ $('btnSync').onclick = async () => {
   loading(true, '同步日曆中（首次可能需 1 分鐘）…');
   try { const r = await api('syncNow'); toast(r.msg || '完成', 4000); if (r.ok) $('syncInfo').textContent = '剛剛同步'; }
   catch (e) { toast(errMsg(e), 4000); } finally { loading(false); }
-};
-$('btnSched').onclick = async () => {
-  loading(true, '同步排程表中…');
-  try { const r = await api('schedSync'); toast(r.msg || '完成', 5000); if (r.ok) { $('schedInfo').textContent = '剛剛同步'; boot(S.year, true); } }
-  catch (e) { toast(errMsg(e), 5000); } finally { loading(false); }
 };
 $('btnHol').onclick = async () => {
   loading(true, '下載國定假日…');
