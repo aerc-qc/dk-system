@@ -1944,7 +1944,7 @@ function applyInit(d, stale) {
     $('syncInfo').textContent = (stale ? '（顯示暫存資料，更新中…）' : '') + (d.calEnabled ? ('上次同步：' + (R(d.lastSync) || '—')) : '（日曆同步尚未啟用）');
     S.sched = d.sched || [];   // 以排程表為準的年度（116 年起）
     $('schedRow').classList.toggle('hide', !S.sched.length);
-    $('schedInfo').textContent = S.sched.map(x => x.year).join('、') + ' 年連動排程表｜上次同步：' + (d.schedLast || '—');
+    $('schedInfo').textContent = S.sched.map(x => x.year).join('、') + ' 年連動排程表，每小時自動同步｜上次同步：' + (d.schedLast || '—');
     // 對話框開著時不重建下拉選單，避免清掉正在輸入的內容
     if ($('dlgMask').classList.contains('hide')) fillStatic();
     else $('selYear').innerHTML = S.years.map(y => '<option value="' + y + '"' + (y === S.year ? ' selected' : '') + '>' + y + ' 年度</option>').join('');
