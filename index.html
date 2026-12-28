@@ -4712,7 +4712,7 @@ boot();
   nav.appendChild(more);
   // 「更多」面板
   document.body.insertAdjacentHTML('beforeend',
-    '<dialog id="mobMore" class="msheet" closedby="any" aria-labelledby="mobMoreT"><div class="mh"></div><div class="mb"><h3 id="mobMoreT">更多功能</h3><div class="mgrid" id="mobMoreGrid"></div><div class="mme" id="mobMe"></div></div></dialog>' +
+    '<dialog id="mobMore" class="msheet" closedby="any" aria-labelledby="mobMoreT"><div class="mh"></div><div class="mb"><h3 id="mobMoreT">更多功能</h3><div class="mgrid" id="mobMoreGrid"></div><div class="mme" id="mobMe"></div><div class="mbtns"><button type="button" class="b" id="mobMoreX">關閉</button></div></div></dialog>' +
     '<dialog id="mobFilter" class="msheet" closedby="any" aria-labelledby="mobFilterT"><div class="mh"></div><div class="mb"><h3 id="mobFilterT">篩選與排序</h3><div class="mf"><label for="mobSort">排序</label><select id="mobSort"></select></div><div class="mf" id="mobFilterBox"></div>' +
     '<div class="mbtns"><button type="button" class="b" id="mobFClr">清除</button><button type="button" class="b p" id="mobFOk">套用</button></div>' +
     '<div class="mbtns" id="mobFDl"></div></div></dialog>');
@@ -4724,6 +4724,7 @@ boot();
     $('mobMe').textContent = $('me').textContent ? '目前帳號：' + $('me').textContent : '';
     $('mobMore').showModal();
   }
+  $('mobMoreX').onclick = () => $('mobMore').close();
   $('mobMoreGrid').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     $('mobMore').close();
