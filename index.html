@@ -580,6 +580,7 @@ dialog.msheet::backdrop{background:rgba(15,23,32,.45);overflow:hidden;overscroll
       <div class="card dl"><h3>📝 紀錄表繳交期限（未來 14 天）</h3><div id="dueRec"></div></div>
       <div class="card dl"><h3>⚠️ 報部改善期限（未完成）</h3><div id="dueImp"></div></div>
       <div class="card dl"><h3>⏳ 待登錄（已辦理、尚無成績與缺失）</h3><div id="duePend"></div></div>
+      <div class="card dl"><h3>📨 待發文（已辦理、還沒勾發文）</h3><div id="dueSend"></div></div>
     </div>
   </section>
 
@@ -3584,6 +3585,11 @@ function renderDue() {
   };
   $('dueRec').innerHTML = rec.map(c => item(c, c.紀錄表期限)).join('') || '<p class="cnt">近期沒有紀錄表期限</p>';
   $('dueImp').innerHTML = imp.map(c => item(c, impDue(c))).join('') || '<p class="cnt">沒有未完成的改善期限</p>';
+  // 待發文：查核日已到、還沒勾「發文」，查核日舊的排前面
+  const today = todayStr();
+  const send = live.filter(c => c.日期 && c.日期 <= today && c.發文 !== true).sort((a, b) => a.日期 < b.日期 ? -1 : 1);
+  $('dueSend').innerHTML = send.map(c => '<div class="it" data-id="' + c.案件編號 + '"><span class="d">' + R(c.日期) + '（查核後 ' + (-daysFrom(c.日期)) + ' 天）</span> ' + esc(c.單位) +
+    '<br><span class="cnt">' + esc(c.項目) + '｜' + esc(c.工程名稱) + '</span></div>').join('') || '<p class="cnt">沒有待發文的案件</p>';
   const pend = live.filter(c => c.狀態 === '待登錄結果').sort((a, b) => a.日期 < b.日期 ? -1 : 1);
   $('duePend').innerHTML = pend.map(c => '<div class="it" data-id="' + c.案件編號 + '"><span class="d">' + R(c.日期) + '</span> ' + esc(c.單位) +
     '<br><span class="cnt">' + esc(c.項目) + '｜' + esc(c.工程名稱) + '</span></div>').join('') || '<p class="cnt">沒有待登錄結果的案件</p>';
