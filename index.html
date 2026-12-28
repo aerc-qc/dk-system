@@ -280,7 +280,7 @@ button:disabled{opacity:.5;cursor:default}
 .st{font-size:12px;padding:1px 7px;border-radius:10px;white-space:nowrap}
 .gd{display:inline-block;white-space:nowrap;font-size:12px;font-weight:600;min-width:1.6em;text-align:center;padding:0 4px;border-radius:4px}.gd.g甲{background:#e6f4ea;color:#2e7d4f}.gd.g乙{background:#fff4e0;color:#9a5b00}.gd.g丙{background:#fdecea;color:#b03a2e}
 .gd.gN{background:#eceff1;color:#4a5560}
-.st.已排定{background:#e8f0fa;color:#1f5fa8}.st.日期未定{background:#f3e8fb;color:#7b3fa8}.insp{display:inline-block;padding:0 8px;border-radius:10px;font-size:12px}.insp.y{background:#fff1e0;color:#a0530b}.insp.n{background:#eceff1;color:#6b7785}.lbtn{padding:1px 8px;font-size:12px;white-space:nowrap}.impup{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px;padding-top:8px;border-top:1px dashed #d5dbe1}.improw{display:flex;gap:8px;align-items:center;padding:3px 0}.improw .nm{flex:1;min-width:0;overflow-wrap:anywhere}.st.待登錄結果{background:#fff4e0;color:#9a5b00}.st.已登錄結果{background:#e6f4ea;color:#2e7d4f}.st.已取消{background:#eceff1;color:#6b7785}.st.已作廢{background:#fdecea;color:#b03a2e}
+.st.已排定{background:#e8f0fa;color:#1f5fa8}.st.日期未定{background:#f3e8fb;color:#7b3fa8}.insp{display:inline-block;padding:0 8px;border-radius:10px;font-size:12px}.insp.y{background:#fff1e0;color:#a0530b}.insp.n{background:#eceff1;color:#6b7785}.lbtn{padding:1px 8px;font-size:12px;white-space:nowrap}.btns{display:inline-flex;gap:4px;align-items:center;white-space:nowrap}.impup{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px;padding-top:8px;border-top:1px dashed #d5dbe1}.improw{display:flex;gap:8px;align-items:center;padding:3px 0}.improw .nm{flex:1;min-width:0;overflow-wrap:anywhere}.st.待登錄結果{background:#fff4e0;color:#9a5b00}.st.已登錄結果{background:#e6f4ea;color:#2e7d4f}.st.已取消{background:#eceff1;color:#6b7785}.st.已作廢{background:#fdecea;color:#b03a2e}
 .tbl{max-height:calc(100vh - 230px);overflow:auto;border:1px solid var(--line);border-radius:8px}
 .cnt{color:var(--mute);font-size:13px}
 /* 期限 */
@@ -503,7 +503,7 @@ dialog.msheet::backdrop{background:rgba(15,23,32,.45);overflow:hidden;overscroll
   #v-list tbody td:nth-child(8){order:8}
   #v-list tbody td:nth-child(8)::before{content:"紀錄表期限 "}
   #v-list tbody td:nth-child(9){order:9}
-  #v-list tbody td:nth-child(9)::before{content:"報部改善期限 "}
+  #v-list tbody td:nth-child(9)::before{content:"改善期限 "}
   #v-list tbody td:nth-child(10){order:10;text-align:left!important}
   #v-list tbody td:nth-child(10)::before{content:"檢驗拆驗 "}
   #v-list tbody td:nth-child(11),#v-list tbody td:nth-child(12){order:11}
@@ -577,7 +577,7 @@ dialog.msheet::backdrop{background:rgba(15,23,32,.45);overflow:hidden;overscroll
       <button class="b" id="btnCsv">下載 CSV</button><button class="b" id="btnXlsx">下載 Excel</button>
     </div>
     <div class="tbl"><table><thead><tr>
-      <th data-k="日期">日期</th><th data-k="項目">項目</th><th data-k="單位">單位</th><th data-k="工程名稱">工程名稱</th><th data-k="委員">委員</th><th data-k="領隊">領隊</th><th data-k="狀態">狀態</th><th data-k="紀錄表期限">紀錄表期限</th><th data-k="報部改善期限">報部改善期限</th><th data-k="檢驗拆驗">檢驗拆驗</th><th data-k="改善檔案">改善檔案</th><th data-k="紀錄表">紀錄表</th>
+      <th data-k="日期">日期</th><th data-k="項目">項目</th><th data-k="單位">單位</th><th data-k="工程名稱">工程名稱</th><th data-k="委員">委員</th><th data-k="領隊">領隊</th><th data-k="狀態">狀態</th><th data-k="紀錄表期限">紀錄表期限</th><th data-k="報部改善期限">改善期限</th><th data-k="檢驗拆驗">檢驗拆驗</th><th data-k="改善檔案">改善檔案</th><th data-k="紀錄表">紀錄表</th>
     </tr></thead><tbody id="listBody"></tbody></table></div>
   </section>
 
@@ -585,7 +585,7 @@ dialog.msheet::backdrop{background:rgba(15,23,32,.45);overflow:hidden;overscroll
   <section id="v-due" class="ix hide">
     <div class="cols">
       <div class="card dl"><h3>📝 紀錄表繳交期限（未來 14 天）</h3><div id="dueRec"></div></div>
-      <div class="card dl"><h3>⚠️ 報部改善期限（未完成）</h3><div id="dueImp"></div></div>
+      <div class="card dl"><h3>⚠️ 改善期限（未完成）</h3><div id="dueImp"></div></div>
       <div class="card dl"><h3>⏳ 待登錄（已辦理、尚無成績與缺失）</h3><div id="duePend"></div></div>
       <div class="card dl"><h3>📨 待發文（已辦理、還沒勾發文）</h3><div id="dueSend"></div></div>
     </div>
@@ -1739,7 +1739,7 @@ if(!window.REC_EMBED) recStart();
         <label></label><div></div>
         <label>紀錄表期限</label><div><span class="calc" id="calcRec">—</span> <span class="cnt">（3 個工作天，督導免填）</span></div>
         <label></label><div></div>
-        <label>報部改善期限</label><input type="date" id="c報部改善期限">
+        <label>改善期限</label><input type="date" id="c報部改善期限">
         <label>本署改善期限</label><div><span class="calc" id="calcImp">—</span> <span class="cnt">（報部前 7 天）</span></div>
         <label>改善完成</label><div><label><input type="checkbox" id="c改善完成"> 已完成</label></div>
         <label>檢驗拆驗</label><select id="c檢驗拆驗"><option value="">未填</option><option>有</option><option>無</option></select>
@@ -2005,7 +2005,7 @@ function fillStatic() {
   $('dlLeader').innerHTML = S.refs.leaders.map(n => '<option value="' + esc(n) + '">').join('');
   $('dlStaff').innerHTML = S.refs.staff.map(n => '<option value="' + esc(n) + '">').join('');
   $('legend').innerHTML = types.map(t => '<span><i style="background:' + TYPE_COLOR[t] + '"></i>' + t + '</span>').join('') +
-    '<span><i style="background:#e6f4ea"></i>📝紀錄表期限件數</span><span><i style="background:#fdecea"></i>⚠️報部改善期限件數</span><span><i style="background:#fff6f5;border:1px solid #f3d0cc"></i>假日</span>';
+    '<span><i style="background:#e6f4ea"></i>📝紀錄表期限件數</span><span><i style="background:#fdecea"></i>⚠️改善期限件數</span><span><i style="background:#fff6f5;border:1px solid #f3d0cc"></i>假日</span>';
 }
 
 /* ===================== 畫面切換 ===================== */
@@ -2440,7 +2440,7 @@ function renderCal() {
     const tip = o => Object.keys(o).map(u => u.replace(/管理處$/, '') + ' ' + o[u] + ' 件').join('\n');
     const sum = o => Object.values(o).reduce((a, b) => a + b, 0);
     if (rec[ds]) inner += '<span class="mk r" title="紀錄表期限\n' + esc(tip(rec[ds])) + '">📝' + sum(rec[ds]) + '</span>';
-    if (imp[ds]) inner += '<span class="mk i" title="報部改善期限\n' + esc(tip(imp[ds])) + '">⚠️' + sum(imp[ds]) + '</span>';
+    if (imp[ds]) inner += '<span class="mk i" title="改善期限\n' + esc(tip(imp[ds])) + '">⚠️' + sum(imp[ds]) + '</span>';
     h += '<div class="' + cls.join(' ') + '" data-date="' + ds + '">' + inner + '</div>';
   }
   $('grid').innerHTML = h;
@@ -2470,7 +2470,7 @@ function renderCalDay() {
     '<span class="m">' + esc(c.案件編號) + ([c.委員1, c.委員2].filter(x => x).length ? '　委員 ' + esc([c.委員1, c.委員2].filter(x => x).join('、')) : '') + '</span></button>').join('');
   if (!list.length) h += '<div class="none">這天沒有行程</div>';
   if (D.rec[ds]) h += '<div class="dl r">📝 紀錄表期限：' + esc(units(D.rec[ds])) + '</div>';
-  if (D.imp[ds]) h += '<div class="dl i">⚠️ 報部改善期限：' + esc(units(D.imp[ds])) + '</div>';
+  if (D.imp[ds]) h += '<div class="dl i">⚠️ 改善期限：' + esc(units(D.imp[ds])) + '</div>';
   if (canEdit()) h += '<button type="button" class="b add" id="calAdd">＋ 新增這天的行程</button>';
   $('calDay').innerHTML = h;
 }
@@ -2591,14 +2591,14 @@ function impCell(c) {
     : /^https?:\/\//i.test(c.改善檔案 || '') ? '<button class="b lbtn" data-url="' + esc(c.改善檔案) + '" title="舊資料連結：' + esc(c.改善檔案) + '">🔗 連結</button>' : '';
   const more = off ? '' : n > 1 ? ' <button class="b lbtn" data-impdlg="' + esc(c.案件編號) + '" title="列出全部改善檔案' + (canEdit() ? '、上傳或刪除' : '') + '">共 ' + n + ' 份</button>'
     : canEdit() && (stOf(c) === '待登錄結果' || stOf(c) === '已登錄結果') ? ' <button class="b lbtn" data-impdlg="' + esc(c.案件編號) + '" title="上傳改善檔案' + (n ? '、刪除已上傳的檔案' : '') + '" aria-label="上傳改善檔案">' + (n ? '＋' : '＋ 改善檔') + '</button>' : '';
-  return open + more;
+  return '<span class="btns">' + open + more + '</span>';
 }
 /** 清單「紀錄表」欄：開啟原檔；有督導查核紀錄編輯權限者「登錄／修改」到督導查核紀錄頁 */
 function recCell(c) {
   const st = stOf(c);
   const open = c.原檔ID && has('督導紀錄檢視') ? '<button class="b lbtn" data-fid="' + esc(c.原檔ID) + '" data-fn="' + esc(c.原檔名) + '" title="線上開啟：' + esc(c.原檔名) + '">📄 原檔</button>' : '';
-  const rec = has('督導紀錄編輯') && (st === '待登錄結果' || st === '已登錄結果') ? ' <button class="b lbtn" data-rec="' + esc(c.案件編號) + '" title="到督導查核紀錄頁' + (st === '待登錄結果' ? '上傳紀錄表、登錄成績與缺失' : '修改成績與缺失、重新上傳紀錄表') + '">' + (st === '待登錄結果' ? '登錄紀錄' : '修改紀錄') + '</button>' : '';
-  return open + rec;
+  const rec = has('督導紀錄編輯') && (st === '待登錄結果' || st === '已登錄結果') ? ' <button class="b lbtn" data-rec="' + esc(c.案件編號) + '" aria-label="' + (st === '待登錄結果' ? '登錄紀錄' : '修改紀錄') + '" title="到督導查核紀錄頁' + (st === '待登錄結果' ? '上傳紀錄表、登錄成績與缺失' : '修改成績與缺失、重新上傳紀錄表') + '">' + (st === '待登錄結果' ? '登錄紀錄' : '✏️') + '</button>' : '';
+  return '<span class="btns">' + open + rec + '</span>';
 }
 ['fMonth', 'fType', 'fUnit', 'fStatus'].forEach(id => $(id).onchange = renderList);
 $('fKey').oninput = renderList;
@@ -4759,7 +4759,7 @@ boot();
     $('mobFilter').showModal();
   };
   /* 手機看不到欄名，排序改在面板選；與電腦版共用同一個排序設定 */
-  const SORTS = [['日期', -1, '日期（新→舊）'], ['日期', 1, '日期（舊→新）'], ['紀錄表期限', 1, '紀錄表期限（近→遠）'], ['報部改善期限', 1, '報部改善期限（近→遠）'], ['單位', 1, '單位'], ['項目', 1, '項目'], ['狀態', 1, '狀態']];
+  const SORTS = [['日期', -1, '日期（新→舊）'], ['日期', 1, '日期（舊→新）'], ['紀錄表期限', 1, '紀錄表期限（近→遠）'], ['報部改善期限', 1, '改善期限（近→遠）'], ['單位', 1, '單位'], ['項目', 1, '項目'], ['狀態', 1, '狀態']];
   function fillSort() {
     const cur = S.sort.k + '|' + S.sort.d, opts = SORTS.slice();
     if (!opts.some(o => o[0] + '|' + o[1] === cur)) opts.push([S.sort.k, S.sort.d, sortText()]);
