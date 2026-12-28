@@ -4796,6 +4796,10 @@ boot();
       d.addEventListener('pointerup', e => { if (down && outside(e, d)) d.close(); });
     });
   }
+  // iPhone 上點面板外的灰色區域，上面的 pointer 寫法沒有反應，手機面板另外用 click 判斷
+  document.querySelectorAll('dialog.msheet').forEach(d => d.addEventListener('click', e => {
+    if (e.target === d && e.clientY < d.getBoundingClientRect().top) d.close();
+  }));
   // 從手機轉成寬螢幕時關閉面板（選單自動搬回原位）
   MQ.addEventListener('change', () => { if (!MQ.matches) document.querySelectorAll('dialog.msheet[open]').forEach(d => d.close()); });
 })();
