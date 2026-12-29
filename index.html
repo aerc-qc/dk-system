@@ -577,7 +577,7 @@ dialog.msheet::backdrop{background:rgba(15,23,32,.45);overflow:hidden;overscroll
       <button class="b" id="btnCsv">下載 CSV</button><button class="b" id="btnXlsx">下載 Excel</button>
     </div>
     <div class="tbl"><table><thead><tr>
-      <th data-k="日期">日期</th><th data-k="項目">項目</th><th data-k="單位">單位</th><th data-k="工程名稱">工程名稱</th><th data-k="委員">委員</th><th data-k="領隊">領隊</th><th data-k="狀態">狀態</th><th data-k="紀錄表期限">紀錄表期限</th><th data-k="報部改善期限">改善期限</th><th data-k="檢驗拆驗">檢驗拆驗</th><th data-k="改善檔案">改善檔案</th><th data-k="紀錄表">紀錄表</th>
+      <th data-k="日期">日期</th><th data-k="項目">項目</th><th data-k="單位">單位</th><th data-k="工程名稱">工程名稱</th><th data-k="委員">委員</th><th data-k="領隊">領隊</th><th data-k="狀態">狀態</th><th data-k="紀錄表期限">紀錄表期限</th><th data-k="報部改善期限">改善期限</th><th data-k="檢驗拆驗">檢驗拆驗</th><th data-k="紀錄表">紀錄表</th><th data-k="改善檔案">改善檔案</th>
     </tr></thead><tbody id="listBody"></tbody></table></div>
   </section>
 
@@ -2572,7 +2572,8 @@ function renderList() {
   document.querySelectorAll('#v-list th[data-k]').forEach(th => {
     const on = th.dataset.k === S.sort.k;
     th.classList.toggle('sorted', on);
-    th.innerHTML = th.dataset.k + (on ? '<span class="ar">' + (S.sort.d < 0 ? '▼' : '▲') + '</span>' : '');
+    th.dataset.t = th.dataset.t || th.textContent;   // 表頭顯示的字（可能跟欄名不同，例如「改善期限」）
+    th.innerHTML = th.dataset.t + (on ? '<span class="ar">' + (S.sort.d < 0 ? '▼' : '▲') + '</span>' : '');
     th.title = '點選排序' + (on ? '（目前' + (S.sort.d < 0 ? '遞減' : '遞增') + '，再點反向）' : '');
   });
   $('listCnt').textContent = '共 ' + list.length + ' 筆｜依' + sortText() + '排序';
@@ -2581,7 +2582,7 @@ function renderList() {
     '<td>' + esc([c.委員1, c.委員2].filter(x => x).join('、')) + '</td><td>' + esc(c.領隊) + '</td>' +
     '<td>' + stBadge(c) + '</td><td>' + R(c.紀錄表期限) + '</td><td>' + R(impDue(c)) + (c.是否展延 === true && c.展延期限 ? ' <span class="cnt">展延</span>' : '') + (c.改善完成 === true ? ' ✔' : '') + '</td>' +
     '<td style="text-align:center">' + (c.檢驗拆驗 ? '<span class="insp ' + (c.檢驗拆驗 === '有' ? 'y' : 'n') + '">' + esc(c.檢驗拆驗) + '</span>' : '') + '</td>' +
-    '<td>' + impCell(c) + '</td><td>' + recCell(c) + '</td></tr>').join('') ||
+    '<td>' + recCell(c) + '</td><td>' + impCell(c) + '</td></tr>').join('') ||
     '<tr><td colspan="12" class="cnt">沒有符合條件的案件</td></tr>';
 }
 /** 清單「改善檔案」欄：開啟最新一份；多份時「共 n 份」看全部；可編輯者「＋」上傳 */
